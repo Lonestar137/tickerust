@@ -1,7 +1,7 @@
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::path::Path;
-use crate::screener::Filter;
+use crate::screener::{Filter, Screener};
 
 #[derive(Debug, Deserialize)]
 pub struct AppConfig {
@@ -42,6 +42,18 @@ impl FilterConfig {
     }
 }
 
+impl ScreenerConfig {
+    pub fn to_screener(&self) -> Screener {
+        let filters: Vec<Filter> = self.filters.iter().map(|f| f.to_filter()).collect();
+        let filter = if filters.len() == 1 {
+            filters.into_iter().next().unwrap()
+        } else {
+            Filter::And(filters)
+        };
+        Screener::new(self.name.clone(), filter)
+    }
+}
+
 impl AppConfig {
     pub fn load(path: &Path) -> Result<Self> {
         let contents = std::fs::read_to_string(path)?;
@@ -55,7 +67,27 @@ impl AppConfig {
                 "AMD".to_string(), "SPY".to_string(),
             ],
             refresh_interval_secs: 30,
-            screeners: vec![],
+            screeners: vec![
+                ScreenerConfig {
+                    name: "all".to_string(),
+                    filters: vec![],
+                },
+                ScreenerConfig {
+                    name: "gainers".to_string(),
+                    filters: vec![FilterConfig::ChangePctAbove { value: 1.0 }],
+                },
+                ScreenerConfig {
+                    name: "losers".to_string(),
+                    filters: vec![FilterConfig::ChangePctBelow { value: -1.0 }],
+                },
+            ],
         }
+    }
+
+    pub fn screeners_as_runtime(&self) -> Vec<Screener> {
+        if self.screeners.is_empty() {
+            return vec![Screener::new("all", Filter::And(vec![]))];
+        }
+        self.screeners.iter().map(|s| s.to_screener()).collect()
     }
 }

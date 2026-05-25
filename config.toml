@@ -1,0 +1,42 @@
+# tickerust configuration
+
+watchlist = [
+  "AAPL", "MSFT", "NVDA", "AMD", "TSLA",
+  "SPY", "QQQ", "META", "AMZN", "GOOGL",
+  "NFLX", "AVGO", "COIN", "PLTR", "SOFI",
+]
+
+# How often (seconds) to re-fetch quotes in the background.
+refresh_interval_secs = 30
+
+# Screener presets — switch with number keys 1-9, or Tab.
+# Each screener AND-combines its filters. An empty filter list matches all.
+
+[[screeners]]
+name = "all"
+filters = []
+
+[[screeners]]
+name = "gainers"
+filters = [
+  { type = "change_pct_above", value = 1.0 },
+]
+
+[[screeners]]
+name = "losers"
+filters = [
+  { type = "change_pct_below", value = -1.0 },
+]
+
+[[screeners]]
+name = "cheap_volatile"
+filters = [
+  { type = "price_below", value = 30.0 },
+  { type = "intraday_range_pct_above", value = 2.0 },
+]
+
+[[screeners]]
+name = "high_relvol"
+filters = [
+  { type = "relative_volume_above", value = 1.5 },
+]
